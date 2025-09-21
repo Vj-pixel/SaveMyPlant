@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Save My Houseplant! - AI Plant Disease Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Garamond, serif;
+            background: linear-gradient(135deg, #90ee90 0%, #32cd32 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #2d5a27;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            font-size: 3rem;
+            color: #2d5a27;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .plant-icon {
+            font-size: 3rem;
+            color: #4CAF50;
+        }
+
+        .tagline {
+            font-size: 1.3rem;
+            color: #2d5a27;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        .upload-section {
+            background: linear-gradient(145deg, #f0f9ff, #e0f2fe);
+            border: 3px dashed #4CAF50;
+            border-radius: 15px;
+            padding: 60px 40px;
+            text-align: center;
+            margin: 40px 0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-section:hover {
+            border-color: #2d5a27;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(76, 175, 80, 0.2);
+        }
+
+        .upload-section.dragover {
+            border-color: #2d5a27;
+            background: linear-gradient(145deg, #e8f5e8, #d4edda);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #4CAF50;
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .upload-section:hover .upload-icon {
+            transform: scale(1.1);
+        }
+
+        .upload-text {
+            font-size: 1.5rem;
+            color: #2d5a27;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+        }
+
+        .preview-section {
+            display: none;
+            margin: 40px 0;
+            text-align: center;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a52);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+            margin: 10px;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+        }
+
+        .results-section {
+            display: none;
+            background: linear-gradient(145deg, #fff3cd, #ffeaa7);
+            border-left: 5px solid #f39c12;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+        }
+
+        .result-title {
+            font-size: 1.5rem;
+            color: #d68910;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .prediction-item {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .prediction-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .confidence-bar {
+            background: #ecf0f1;
+            border-radius: 10px;
+            height: 20px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            background: linear-gradient(90deg, #e74c3c, #f39c12, #27ae60);
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #4CAF50;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .reset-btn {
+            background: linear-gradient(145deg, #95a5a6, #7f8c8d);
+            color: white;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+
+            .logo {
+                font-size: 2rem;
+            }
+
+            .upload-section {
+                padding: 40px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <span class="plant-icon">🌱</span>
+                Save My Houseplant!
+            </div>
+            <div class="tagline">This website helps plant parents diagnose their houseplants</div>
+            <div class="subtitle">Upload a photo of your plant and get AI-powered diagnosis instantly</div>
+        </div>
+
+        <div class="upload-section" id="uploadSection">
+            <div class="upload-icon">📸</div>
+            <div class="upload-text">Drop your plant image here</div>
+            <div class="upload-subtext">or click to browse your files</div>
+            <input type="file" id="fileInput" class="file-input" accept="image/*">
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                Choose Image
+            </button>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+            <img id="previewImage" class="preview-image" alt="Plant preview">
+            <div>
+                <button class="analyze-btn" onclick="analyzeImage()">
+                    🔬 Analyze My Plant
+                </button>
+                <button class="reset-btn" onclick="resetUpload()">
+                    🔄 Upload New Image
+                </button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing your plant with AI...</p>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="result-title">🎯 AI Diagnosis Results</div>
+            <div id="predictionResults"></div>
+        </div>
+    </div>
+
+    <!-- Teachable Machine Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <script>
+        // Teachable Machine Model Configuration
+        const MODEL_URL = "https://teachablemachine.withgoogle.com/models/SYeKKBceK/";
+        let model;
+
+        const fileInput = document.getElementById('fileInput');
+        const uploadSection = document.getElementById('uploadSection');
+        const previewSection = document.getElementById('previewSection');
+        const previewImage = document.getElementById('previewImage');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+
+        // Load the Teachable Machine model when page loads
+        async function loadModel() {
+            try {
+                const modelURL = MODEL_URL + "model.json";
+                const metadataURL = MODEL_URL + "metadata.json";
+                model = await tmImage.load(modelURL, metadataURL);
+                console.log("Model loaded successfully!");
+            } catch (error) {
+                console.error("Error loading model:", error);
+                alert("Error loading AI model. Please check that your model files are in the static/my_model/ folder.");
+            }
+        }
+
+        // Load model when page loads
+        window.addEventListener('load', loadModel);
+
+        // Handle file selection
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // Handle drag and drop
+        uploadSection.addEventListener('dragover', handleDragOver);
+        uploadSection.addEventListener('drop', handleDrop);
+        uploadSection.addEventListener('dragleave', handleDragLeave);
+        uploadSection.addEventListener('click', () => fileInput.click());
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                displayImage(file);
+            }
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                fileInput.files = files;
+                displayImage(files[0]);
+            }
+        }
+
+        function displayImage(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                uploadSection.style.display = 'none';
+                previewSection.style.display = 'block';
+                resultsSection.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function analyzeImage() {
+    if (!model) {
+        alert("AI model is still loading. Please wait a moment and try again.");
+        return;
+    }
+
+    const img = document.getElementById('previewImage');
+    if (!img.src) {
+        alert('Please select an image first!');
+        return;
+    }
+
+    loading.style.display = 'block';
+    resultsSection.style.display = 'none';
+
+    try {
+        await new Promise(resolve => {
+            if (img.complete) resolve();
+            else img.onload = resolve;
+        });
+
+        const predictions = await model.predict(img);
+        predictions.sort((a, b) => b.probability - a.probability);
+
+        loading.style.display = 'none';
+        showResults(predictions);
+    } catch (error) {
+        loading.style.display = 'none';
+        console.error('Error:', error);
+        alert('Error analyzing image: ' + error.message);
+    }
+}
+
+
+        function showResults(predictions) {
+            let resultsHTML = '';
+
+            predictions.forEach((prediction, index) => {
+                const percentage = (prediction.probability * 100).toFixed(1);
+                const isTopPrediction = index === 0;
+
+                resultsHTML += `
+                    <div class="prediction-item" style="${isTopPrediction ? 'border: 2px solid #4CAF50;' : ''}">
+                        <div class="prediction-name" style="color: ${isTopPrediction ? '#2d5a27' : '#666'};">
+                            ${isTopPrediction ? '🏆 ' : ''}${prediction.className}
+                        </div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${percentage}%; background: ${getColorByConfidence(prediction.probability)}"></div>
+                        </div>
+                        <div><strong>Confidence: ${percentage}%</strong></div>
+                        ${isTopPrediction ? '<div style="margin-top: 10px; color: #2d5a27; font-weight: bold;">Most likely diagnosis</div>' : ''}
+                    </div>
+                `;
+            });
+
+            document.getElementById('predictionResults').innerHTML = resultsHTML;
+            resultsSection.style.display = 'block';
+        }
+
+        function getColorByConfidence(probability) {
+            if (probability > 0.8) return '#27ae60';
+            if (probability > 0.5) return '#f39c12';
+            return '#e74c3c';
+        }
+
+        function resetUpload() {
+            uploadSection.style.display = 'block';
+            previewSection.style.display = 'none';
+            resultsSection.style.display = 'none';
+            loading.style.display = 'none';
+            fileInput.value = '';
+        }
+
+        async function sendMessagetoBot(message) {
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type" : "application/json"},
+                body: JSON.stringify({ message })
+            });
+            const data = await response.json();
+            return data.reply
+        }
+    </script>
+
+<script>
+   // Example chatbot setup
+   async function sendMessageToBot(message) {
+       const response = await fetch("/chat", {
+           method: "POST",
+           headers: { "Content-Type": "application/json" },
+           body: JSON.stringify({ message })
+       });
+       const data = await response.json();
+       return data.reply;
+   }
+
+   // Hook it up to a chatbot UI
+   const chatInput = document.getElementById("chatInput");
+   const chatBtn = document.getElementById("chatBtn");
+   const chatBox = document.getElementById("chatBox");
+
+   chatBtn.addEventListener("click", async () => {
+       const userMessage = chatInput.value;
+       chatBox.innerHTML += `<div class="user-msg">${userMessage}</div>`;
+       chatInput.value = "";
+
+       const botReply = await sendMessageToBot(userMessage);
+       chatBox.innerHTML += `<div class="bot-msg">${botReply}</div>`;
+   });
+</script>
+</body>
+</html>
